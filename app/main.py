@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import hartford
 from . import providers as p
-from .matching import address_parts, street_key
+from .matching import address_parts, split_unit, street_key
 from .models import Evidence, Report, Request
 
 app = FastAPI(title="JK Property Intelligence")
@@ -31,12 +31,23 @@ async def display_imagery(
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
-def compatible_matches(matches, address, street, town):
+def compatible_matches(matches, address, street, town, zip_code):
     def compatible(candidate):
-        matched_street = street_key(candidate["matchedAddress"].split(",")[0])
+        matched = candidate["matchedAddress"].split(",")
+        components = candidate["addressComponents"]
         if street is None:
-            return street_key(address)[:len(matched_street)] == matched_street
-        return street_key(street) == matched_street and candidate["addressComponents"]["city"].upper() == town.upper()
+            entered = street_key(address.replace(",", " "))
+            locality = matched[0] + " " + components["city"]
+            return entered in {
+                street_key(locality + suffix)
+                for suffix in ("", " CT", " Connecticut", " CT " + components.get("zip", ""))
+            }
+        base, _ = split_unit(street)
+        return (
+            street_key(base) == street_key(matched[0])
+            and components["city"].upper() == town.upper()
+            and (zip_code is None or components.get("zip") == zip_code)
+        )
 
     return [candidate for candidate in matches if compatible(candidate)]
 
@@ -74,7 +85,7 @@ def assessor_evidence(attrs):
 @app.post("/api/research", response_model=Report)
 async def research(req: Request):
     address = " ".join(req.address.split())
-    street, town = address_parts(address)
+    street, town, zip_code = address_parts(address)
     report = Report(address=address)
     q = quote_plus(address)
     report.links = {
@@ -87,7 +98,7 @@ async def research(req: Request):
         geocode = await p.safe(p.CENSUS, p.geocode(client, address))
         report.sources["geocode"] = geocode
         point = None
-        matches = compatible_matches(geocode.value or [], address, street, town)
+        matches = compatible_matches(geocode.value or [], address, street, town, zip_code)
         selected_match = next((m for m in matches if m["selection_id"] == req.match), None)
         if req.match is None and len(matches) == 1:
             selected_match = matches[0]
@@ -98,13 +109,15 @@ async def research(req: Request):
             street = street or selected_match["matchedAddress"].split(",")[0]
             town = town or selected_match["addressComponents"]["city"]
             report.warnings.append("Census coordinates are address-range estimates.")
+            if split_unit(street)[1] is not None:
+                report.warnings.append("The Census match identifies the street address only. Verify the requested unit separately.")
         elif matches:
             geocode.status = "ambiguous"
             geocode.value = matches
             geocode.warning = "Choose a current Census address match to use its point."
         elif geocode.value:
             geocode.status = "unverified"
-            geocode.warning = "Census returned different address text. Its coordinates were excluded."
+            geocode.warning = "Census returned a different street, locality, or ZIP. Its coordinates were excluded."
 
         parcel = None
         if street and town:
@@ -113,6 +126,8 @@ async def research(req: Request):
             )
             candidates = await p.safe(p.CT, p.parcels(client, street, town))
             report.sources["parcel"] = candidates
+            if any(feature.get("match_scope") == "building" for feature in candidates.value or []):
+                report.warnings.append("The statewide candidate matches the building address only. Verify the requested unit separately.")
             parcel = next(
                 (feature for feature in candidates.value or []
                  if req.parcel and feature["selection_id"] == req.parcel),

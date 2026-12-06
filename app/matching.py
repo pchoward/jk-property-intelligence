@@ -22,9 +22,34 @@ def street_key(text, *, number_last=False):
     )
 
 
+UNIT_SUFFIX = re.compile(
+    r"^(.+?)[, ]+((?:SUITE|STE\.?|UNIT|APT\.?|APARTMENT)(?:\s+#?\s*|\s*#\s*)|#\s*)([A-Z0-9][A-Z0-9-]*)$",
+    re.I,
+)
+
+
+def split_unit(street):
+    match = UNIT_SUFFIX.fullmatch(street or "")
+    if not match:
+        return street, None
+    base, designator, unit = match.groups()
+    kind = designator.strip(" .#").upper()
+    kind = {"SUITE": "STE", "APARTMENT": "APT"}.get(kind, kind)
+    return base, (kind, unit.upper())
+
+
 def address_parts(address):
-    match = re.fullmatch(r"([^,]+),\s*([^,]+),\s*(?:CT|Connecticut)(?:\s+\d{5}(?:-\d{4})?)?", address, re.I)
-    return tuple(part.strip() for part in match.groups()) if match else (None, None)
+    match = re.fullmatch(
+        r"(.+),\s*([^,]+),\s*(?:CT|Connecticut)(?:\s+(\d{5})(?:-\d{4})?)?",
+        address, re.I,
+    )
+    if not match:
+        return None, None, None
+    street, town, zip_code = match.groups()
+    street = street.strip()
+    if "," in street and (street.count(",") != 1 or split_unit(street)[1] is None):
+        return None, None, None
+    return street, town.strip(), zip_code
 
 
 def stable_key(*parts):
@@ -32,27 +57,40 @@ def stable_key(*parts):
 
 
 def parcel_candidates(features, street, town):
-    wanted = street_key(street)
+    base, unit = split_unit(street)
+    wanted = street_key(base)
     matched = []
+    building_matches = []
     for feature in features:
         attrs = feature["properties"]
         towns = (attrs.get("Town_Name"), attrs.get("Property_City"))
         if town.upper() not in {(t or "").strip().upper() for t in towns}:
             continue
-        locations = (attrs.get("Location_1"), attrs.get("Location"))
-        if not any(
-            wanted in (street_key(location), street_key(location, number_last=True))
-            for location in locations if location
-        ):
+        locations = [split_unit(attrs[field]) for field in ("Location_1", "Location") if attrs.get(field)]
+        matching_units = {
+            location_unit for location, location_unit in locations
+            if wanted in (street_key(location), street_key(location, number_last=True))
+        }
+        if unit is not None and matching_units - {None, unit}:
             continue
+        if unit not in matching_units and matching_units != {None}:
+            continue
+        scope = "unit" if unit in matching_units else "building"
         parcel_id = (attrs.get("Parcel_ID") or "").strip()
         cama_key = (attrs.get("CAMA_Link") or "").strip()
         municipality = (attrs.get("Town_Name") or town).strip().upper()
         selection_id = (
-            stable_key(municipality, parcel_id, cama_key, wanted)
+            stable_key(municipality, parcel_id, cama_key, wanted, *([unit, scope] if unit else []))
             if parcel_id or cama_key else None
         )
-        matched.append({**feature, "selection_id": selection_id})
+        candidate = {**feature, "selection_id": selection_id}
+        if unit is not None:
+            candidate["match_scope"] = scope
+        if unit in matching_units:
+            matched.append(candidate)
+        else:
+            building_matches.append(candidate)
+    matched = matched or building_matches
     counts = Counter(feature["selection_id"] for feature in matched)
     for feature in matched:
         if counts[feature["selection_id"]] > 1:
