@@ -6,7 +6,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import hartford
+from . import hartford, waterbury
 from . import providers as p
 from .matching import address_parts, split_unit, street_key
 from .models import Evidence, Report, Request
@@ -151,8 +151,12 @@ async def research(req: Request):
             }
             if parcel is not None:
                 attrs = parcel["properties"]
-                if (attrs.get("Town_Name") or "").strip().upper() == "HARTFORD":
+                town_name = (attrs.get("Town_Name") or "").strip().upper()
+                if town_name == "HARTFORD":
                     operations["hartford_assessor"] = hartford.evidence(client, attrs, street)
+                elif town_name == "WATERBURY":
+                    situs = split_unit(street)[0] if parcel.get("match_scope") == "building" else street
+                    operations["waterbury_assessor"] = waterbury.evidence(client, attrs, situs)
             results = await asyncio.gather(*operations.values())
             report.sources.update(zip(operations, results))
     return report
