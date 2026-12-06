@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from .matching import parcel_candidates, stable_key, street_key
+from .matching import parcel_candidates, split_unit, stable_key, street_key
 from .models import Evidence
 
 CENSUS = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
@@ -60,7 +60,7 @@ def sql_literal(value):
 
 
 async def parcels(client, street, town):
-    tokens = street_key(street)
+    tokens = street_key(split_unit(street)[0])
     if len(tokens) < 2 or not tokens[0].isdigit():
         return []
     number = tokens[0]

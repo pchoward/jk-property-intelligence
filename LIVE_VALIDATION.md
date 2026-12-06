@@ -45,3 +45,15 @@ On December 6, 2026, the municipal integration returned card 1 for each of three
 The table records the source’s values verbatim in meaning. The areas and story field may describe different scopes and should be confirmed with the city before any building-level use. In particular, the value of 1 at 185 Asylum does not establish that the entire property has one story. [Hartford assessor dataset](https://catalog.data.gov/dataset/camagis-property-details)
 
 Direct FEMA metadata and full-polygon queries for Bridgeport and Wethersfield again returned HTTP 503. The documented FEMA GIS alias and Map Service Center also returned HTTP 503. The Esri snapshot reproduced AE at Bridgeport and AE plus floodway at Wethersfield with the same feature IDs listed above. Effective FEMA mapping remains independently unverified. Norwalk’s official assessor portal again returned HTTP 403. Stamford’s municipal ID crosswalk and Greenwich’s building-level year and area remain open. [FEMA NFHL](https://www.fema.gov/flood-maps/national-flood-hazard-layer) · [Esri snapshot](https://www.arcgis.com/home/item.html?id=ccd29fb4bd5e4b44a2d61638829a5d7e)
+
+## Address and situs matching recheck
+
+On December 6, 2026, a live Chromium run exercised the address form and parcel confirmation through the running application.
+
+| Input | Observed result |
+| --- | --- |
+| 300 Atlantic Street, Suite 100, Stamford, CT 06901 | Census returned the base address. The statewide candidate was `73070-E 024 0320` at the building address. Confirmation retained building-only scope and displayed the statewide $47,059,160 assessed total. The suite itself was not verified. |
+| 1 Constitution Plaza, Hartford, CT 06103 | Census returned the entered situs. The statewide parcel query had no exact match. A separate Hartford statewide query by street name returned records numbered 3, 5, 100 and 200. No nearby situs was substituted. |
+| 300 Atlantic Street, Stamford, CT 06103 | Census returned a candidate that failed the requested ZIP check. Its status was unverified and its coordinates were excluded. |
+
+The automated matching cases also cover explicit unit precedence, conflicting unit data and a stale building-only selection after an exact unit appears. [Stamford’s published base-address card](https://gis.vgsi.com/stamfordct/Parcel.aspx?pid=9363) · [Statewide parcel metadata](https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/ArcGIS/rest/services/Connecticut_CAMA_and_Parcel_Layer/FeatureServer/0?f=pjson)
