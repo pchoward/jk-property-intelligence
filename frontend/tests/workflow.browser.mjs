@@ -68,7 +68,12 @@ test('confirm, inspect partial evidence, save, restart, print and delete',{timeo
   await research(page,confirmedAddress);
   await page.getByRole('button',{name:/80070-000000000101/}).click();
   await page.getByRole('heading',{name:'Waterbury assessor parcel record'}).waitFor();
+  const summary=page.getByRole('region',{name:'Research summary'});
+  await summary.getByText('Confirmed in the app',{exact:true}).waitFor();
+  await summary.getByText(/reports 1972, statewide CAMA reports 1980/).waitFor();
+  await summary.getByText('Flood hazard remains undetermined',{exact:true}).waitFor();
   await page.getByText('Image failed to load.',{exact:true}).waitFor();
+  await summary.getByText('Image delivery failed',{exact:true}).waitFor();
   await page.getByText('600000',{exact:true}).waitFor();
   await page.getByText('No saved research.').waitFor();
   await page.getByRole('button',{name:'Refresh and save research'}).click();
@@ -98,6 +103,7 @@ test('confirm, inspect partial evidence, save, restart, print and delete',{timeo
 
   await research(page,'102 Fixture Street, Waterbury, CT');
   await page.getByText('No exact statewide address match.',{exact:false}).waitFor();
+  await summary.getByText('Confirmation pending',{exact:true}).waitFor();
   await page.getByRole('button',{name:'View printable report'}).click();
   await page.getByText('Parcel confirmation pending',{exact:true}).waitFor();
   await page.getByText('Statewide building and assessment evidence is unavailable.',{exact:true}).waitFor();

@@ -84,3 +84,7 @@ On December 6, 2026, a headless Chromium check researched and confirmed 850 Main
 ## Underwriter print workflow
 
 On December 6, 2026, a headless Chromium run generated US Letter PDFs from the running app. At a 390 px viewport, the Waterbury preview fit without horizontal overflow. The confirmed 835 Wolcott Street PDF contained both reported construction years, evidence timestamps, and the labeled Esri fallback. The 1 Constitution Plaza PDF retained the pending parcel status and unavailable building evidence. The saved 850 Main Street case was reopened after an application restart and printed with its $40,142,600 assessed total before deletion. Print controls were hidden in print media. The PDFs are evidence summaries and omit the live map and image.
+
+## Research summary review
+
+On December 6, 2026, the research screen was checked in Chromium at a 390 px viewport. The confirmed 835 Wolcott Street result displayed both reported construction years in the summary. Its parcel-level Esri fallback returned no matching polygon, leaving flood hazard undetermined. The 1 Constitution Plaza result kept parcel confirmation pending even when the Esri snapshot returned Zone X for the approximate Census point. That point result did not establish a parcel finding. The CI fixture also verifies that failed image delivery and unavailable flood findings remain visible beside a confirmed parcel and source conflict.
