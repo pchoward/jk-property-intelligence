@@ -18,3 +18,15 @@ Open http://127.0.0.1:5173. Enter a street, municipality, and CT ZIP. Compare th
 Docker: `docker build -t jk-property .` then `docker run --rm -p 127.0.0.1:8000:8000 jk-property`.
 
 See DATA_SOURCES.md and ROADMAP.md for acceptance gaps. Do not enter confidential submissions.
+
+## Optional local research history
+
+History is disabled by default. To enable it, set `JK_HISTORY_DB` to a SQLite file in an existing private writable directory before starting Uvicorn. For example:
+
+```sh
+JK_HISTORY_DB="$PWD/research.sqlite3" uvicorn app.main:app --host 127.0.0.1
+```
+
+Confirm a parcel and choose **Refresh and save research** to recheck the sources and save the current public record. Open or delete saved research from **Local research history**. The database belongs to the app instance. Keep shared or published deployments separate from this local history. Do not enter confidential information.
+
+Saved snapshots retain public parcel and assessor fields, flood evidence, source dates and statuses. They exclude submitted address text, original research links, parcel geometry, image bytes and image delivery URLs. The saved label uses the published parcel situs. Entries expire after 30 days and are purged on access and during hourly maintenance while the app runs. Deletion applies to the local SQLite record and does not remove external backups or copies. With Docker, opt in only if a private writable volume is attached for the database.
