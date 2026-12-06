@@ -1,63 +1,142 @@
 import asyncio
-import re
 from pathlib import Path
 from urllib.parse import quote_plus
-import httpx
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-from .models import Request, Report, Evidence
-from . import providers as p
 
-app=FastAPI(title="JK Property Intelligence")
+import httpx
+from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.staticfiles import StaticFiles
+
+from . import providers as p
+from .matching import address_parts, street_key
+from .models import Evidence, Report, Request
+
+app = FastAPI(title="JK Property Intelligence")
+
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok"}
+    return {"status": "ok"}
 
-@app.post("/api/research",response_model=Report)
-async def research(req:Request):
-    address=" ".join(req.address.split())
-    report=Report(address=address)
-    q=quote_plus(address)
-    report.links={"Google Maps":"https://www.google.com/maps/search/?api=1&query="+q,"Google Earth":"https://earth.google.com/web/search/"+q,"LoopNet search (external)":"https://www.google.com/search?q="+quote_plus("site:loopnet.com "+address),"FEMA map":"https://msc.fema.gov/portal/home"}
-    async with httpx.AsyncClient(timeout=httpx.Timeout(12,connect=5),follow_redirects=False) as client:
-        g=await p.safe(p.CENSUS,p.geocode(client,address))
-        report.sources["geocode"]=g
-        if not g.value:
-            return report
-        if len(g.value)>1 and req.match is None:
-            g.status="ambiguous"
-            report.warnings.append("Select an address match before researching.")
-            return report
-        index=req.match if req.match is not None else 0
-        if index>=len(g.value):
-            g.status="ambiguous"
-            return report
-        m=g.value[index]
-        g.value=m
-        x,y=m["coordinates"]["x"],m["coordinates"]["y"]
-        report.warnings.append("Census coordinates are approximate; verify the parcel address. Flood results describe the point, not the entire parcel.")
-        a,b,c=await asyncio.gather(p.safe(p.CT,p.parcels(client,x,y)),p.safe(p.FEMA,p.flood(client,x,y)),p.safe(p.IMAGE,p.imagery(client,x,y)))
-        report.sources.update(parcel=a,flood=b,imagery=c)
-        if b.status=="missing":
-            b.warning="No returned flood polygon; not proof of no flood risk."
-        if a.value:
-            if req.parcel is None or req.parcel>=len(a.value):
-                a.status="ambiguous"
-                report.warnings.append("Confirm the candidate parcel against its assessor address before using its attributes.")
-            else:
-                selected=a.value[req.parcel]
-                a.value=selected
-                attrs=selected["properties"]
-                report.sources["assessor"]=Evidence(source=p.CT,status="reported",value={k:Evidence(source=p.CT,status="missing" if v is None or v=="" else "reported",value=v).model_dump(mode="json") for k,v in attrs.items()})
-                link=attrs.get("CAMA_Link")
-                if isinstance(link,str) and link.startswith("https://"):
-                    report.links["Assessor (provider link)"]=link
-                town=attrs.get("Town_Name")
-                if town:
-                    report.links["Municipal assessor search"]="https://www.google.com/search?q="+quote_plus(str(town)+" Connecticut assessor "+address)
-        return report
 
-dist=Path(__file__).resolve().parents[1]/"frontend"/"dist"
+@app.get("/api/imagery")
+async def display_imagery(
+    x: float = Query(ge=-74, le=-71.5), y: float = Query(ge=40.9, le=42.1),
+):
+    async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5)) as client:
+        try:
+            image = await p.fetch_image(client, p.image_url(x, y), read_body=True)
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="CT ECO image unavailable") from exc
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+def compatible_matches(matches, address, street, town):
+    def compatible(candidate):
+        matched_street = street_key(candidate["matchedAddress"].split(",")[0])
+        if street is None:
+            return street_key(address)[:len(matched_street)] == matched_street
+        return street_key(street) == matched_street and candidate["addressComponents"]["city"].upper() == town.upper()
+
+    return [candidate for candidate in matches if compatible(candidate)]
+
+
+BUILDING_FIELDS = {
+    "Actual year built": "AYB",
+    "Effective year built": "EYB",
+    "Reported living area (sq ft)": "Living_Area",
+    "Reported effective area (sq ft)": "Effective_Area",
+    "Construction type": None,
+    "Stories": None,
+}
+
+
+def assessor_evidence(attrs):
+    values = {field: attrs.get(field) for field in p.FIELDS.split(",") if field not in BUILDING_FIELDS.values()}
+    values.update({label: attrs.get(field) for label, field in BUILDING_FIELDS.items()})
+    for label in BUILDING_FIELDS:
+        if not isinstance(values[label], (int, float)) or values[label] <= 0:
+            values[label] = None
+    evidence = {}
+    for label, value in values.items():
+        missing = value is None or (isinstance(value, str) and not value.strip())
+        evidence[label] = Evidence(
+            source=p.CT, status="missing" if missing else "reported",
+            value=None if missing else value,
+        ).model_dump(mode="json")
+    has_cama = any(
+        evidence[field]["status"] == "reported"
+        for field in ("Location_1", "Assessed_Total", "Appraised_Land", "Appraised_Building", *BUILDING_FIELDS)
+    )
+    return Evidence(source=p.CT, status="reported" if has_cama else "missing", value=evidence)
+
+
+@app.post("/api/research", response_model=Report)
+async def research(req: Request):
+    address = " ".join(req.address.split())
+    street, town = address_parts(address)
+    report = Report(address=address)
+    q = quote_plus(address)
+    report.links = {
+        "Google Maps": "https://www.google.com/maps/search/?api=1&query=" + q,
+        "Google Earth": "https://earth.google.com/web/search/" + q,
+        "LoopNet search (external)": "https://www.google.com/search?q=" + quote_plus("site:loopnet.com " + address),
+        "FEMA map": "https://msc.fema.gov/portal/home",
+    }
+    async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5), follow_redirects=False) as client:
+        geocode = await p.safe(p.CENSUS, p.geocode(client, address))
+        report.sources["geocode"] = geocode
+        point = None
+        matches = compatible_matches(geocode.value or [], address, street, town)
+        selected_match = next((m for m in matches if m["selection_id"] == req.match), None)
+        if req.match is None and len(matches) == 1:
+            selected_match = matches[0]
+        if selected_match is not None:
+            geocode.value = selected_match
+            coords = selected_match["coordinates"]
+            point = (coords["x"], coords["y"])
+            street = street or selected_match["matchedAddress"].split(",")[0]
+            town = town or selected_match["addressComponents"]["city"]
+            report.warnings.append("Census coordinates are address-range estimates.")
+        elif matches:
+            geocode.status = "ambiguous"
+            geocode.value = matches
+            geocode.warning = "Choose a current Census address match to use its point."
+        elif geocode.value:
+            geocode.status = "unverified"
+            geocode.warning = "Census returned different address text. Its coordinates were excluded."
+
+        parcel = None
+        if street and town:
+            report.links["Municipal assessor search"] = "https://www.google.com/search?q=" + quote_plus(
+                town + " Connecticut assessor " + street
+            )
+            candidates = await p.safe(p.CT, p.parcels(client, street, town))
+            report.sources["parcel"] = candidates
+            parcel = next(
+                (feature for feature in candidates.value or []
+                 if req.parcel and feature["selection_id"] == req.parcel),
+                None,
+            )
+            if parcel is not None:
+                candidates.value = parcel
+                report.sources["assessor"] = assessor_evidence(parcel["properties"])
+            elif candidates.value:
+                candidates.status = "ambiguous"
+                candidates.warning = "Confirm a current candidate against the municipal assessor before using its attributes."
+            elif candidates.status == "missing":
+                candidates.warning = "No exact statewide address match. Check the municipal assessor or try its recorded situs address."
+        elif point is None:
+            report.warnings.append("Use Street, Municipality, CT ZIP to search statewide parcels without a Census match.")
+
+        if point is not None or parcel is not None:
+            flood, imagery = await asyncio.gather(
+                p.flood_evidence(client, point, parcel),
+                p.safe(p.IMAGE, p.imagery(client, point, parcel)),
+            )
+            report.sources.update(flood=flood, imagery=imagery)
+    return report
+
+
+dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 if dist.is_dir():
-    app.mount("/",StaticFiles(directory=dist,html=True),name="frontend")
+    app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
