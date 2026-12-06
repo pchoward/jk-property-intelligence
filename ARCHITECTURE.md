@@ -1,0 +1,2 @@
+# Architecture
+React/TypeScript/Leaflet -> same-origin FastAPI -> independent async provider functions using HTTPX. Census first, then concurrent parcel, flood and imagery requests. Pydantic evidence envelopes identify source, time and reported/missing/failed/ambiguous status. Reported means provider-reported, not independently verified. Each assessor attribute carries its own evidence envelope. User must confirm parcel candidates. Requests are bounded with one retry. No persistence yet; SQLite is planned, and imagery bytes must never be stored. No runtime AI. 

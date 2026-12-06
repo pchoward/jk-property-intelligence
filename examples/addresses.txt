@@ -1,0 +1,6 @@
+# Candidate public commercial addresses; not validated fixtures
+100 Pearl Street, Hartford, CT
+1 Constitution Plaza, Hartford, CT
+100 Trumbull Street, Hartford, CT
+100 West Putnam Avenue, Greenwich, CT
+200 Connecticut Avenue, Norwalk, CT
