@@ -31,3 +31,17 @@ Every imagery response was `image/jpeg` with JPEG signature bytes. The app did n
 3. Run `python -m pytest` for deterministic regressions. Tests cover mismatching Census matches, municipality and exact-situs filtering, stable IDs after reordering, stale and duplicate IDs, truncation, field null handling, provider failure, the flood fallback and actual JPEG response validation.
 
 Direct FEMA retrieval still needs a successful check from a network that reaches the official service. Reconcile the Stamford ID crosswalk, Greenwich building records, Norwalk assessor data and Wethersfield’s more recent assessment when the municipal evidence is available. Evaluate municipal building sources individually before integrating construction type, stories or gross building area. Keep snapshot findings separate from effective FEMA mapping and keep imagery use within applicable terms.
+
+## Hartford pilot and FEMA recheck
+
+On December 6, 2026, the municipal integration returned card 1 for each of three Hartford high-rise office addresses via the running application. Each card’s municipal GIS parcel number and situs matched its confirmed statewide candidate. Statewide actual year built was null for these three cases.
+
+| Hartford property | GIS parcel number | Actual year | Gross built sq ft | Finished sq ft | Stories field | Frame / primary exterior |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 100 Pearl Street | `246346034` | 1989 | 244,899.5 | 217,140 | 13 | Fireproof / Glass |
+| 20 Church Street | `245343110` | 1981 | 248,647 | 758,707.375 | 23 | Fireproof / Glass |
+| 185 Asylum Street | `245340100` | 1980 | 448,851 | 1,001,279 | 1 | Fireproof / Concrete |
+
+The table records the source’s values verbatim in meaning. The areas and story field may describe different scopes and should be confirmed with the city before any building-level use. In particular, the value of 1 at 185 Asylum does not establish that the entire property has one story. [Hartford assessor dataset](https://catalog.data.gov/dataset/camagis-property-details)
+
+Direct FEMA metadata and full-polygon queries for Bridgeport and Wethersfield again returned HTTP 503. The documented FEMA GIS alias and Map Service Center also returned HTTP 503. The Esri snapshot reproduced AE at Bridgeport and AE plus floodway at Wethersfield with the same feature IDs listed above. Effective FEMA mapping remains independently unverified. Norwalk’s official assessor portal again returned HTTP 403. Stamford’s municipal ID crosswalk and Greenwich’s building-level year and area remain open. [FEMA NFHL](https://www.fema.gov/flood-maps/national-flood-hazard-layer) · [Esri snapshot](https://www.arcgis.com/home/item.html?id=ccd29fb4bd5e4b44a2d61638829a5d7e)

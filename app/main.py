@@ -6,6 +6,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
+from . import hartford
 from . import providers as p
 from .matching import address_parts, street_key
 from .models import Evidence, Report, Request
@@ -129,11 +130,16 @@ async def research(req: Request):
             report.warnings.append("Use Street, Municipality, CT ZIP to search statewide parcels without a Census match.")
 
         if point is not None or parcel is not None:
-            flood, imagery = await asyncio.gather(
-                p.flood_evidence(client, point, parcel),
-                p.safe(p.IMAGE, p.imagery(client, point, parcel)),
-            )
-            report.sources.update(flood=flood, imagery=imagery)
+            operations = {
+                "flood": p.flood_evidence(client, point, parcel),
+                "imagery": p.safe(p.IMAGE, p.imagery(client, point, parcel)),
+            }
+            if parcel is not None:
+                attrs = parcel["properties"]
+                if (attrs.get("Town_Name") or "").strip().upper() == "HARTFORD":
+                    operations["hartford_assessor"] = hartford.evidence(client, attrs, street)
+            results = await asyncio.gather(*operations.values())
+            report.sources.update(zip(operations, results))
     return report
 
 
