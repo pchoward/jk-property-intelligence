@@ -11,7 +11,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1
 # in a second terminal
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 Open http://127.0.0.1:5173. Enter a street, municipality, and CT ZIP. Compare the candidate with the municipal assessor before confirming it. Tests: `python -m pytest`.
@@ -34,3 +34,7 @@ Saved snapshots retain public parcel and assessor fields, flood evidence, source
 ## Printable property research
 
 From a live or reopened result, select **View printable report**, then **Print or save PDF**. An incomplete result can also be printed. Review its confirmation status, reported fields, conflicts, flood scope and source dates before sharing the report. Printable reports summarize the available evidence and leave interactive maps and aerial images in the research view.
+
+## Underwriter demonstration
+
+Use the [demo guide](DEMO.md) to walk through a complete public-property case, a source conflict, and an unresolved parcel. The guide also shows how to rerun the browser checks against the isolated fixture server.
