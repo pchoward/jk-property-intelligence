@@ -70,3 +70,9 @@ On December 6, 2026, the City of Waterbury layer returned one record at each tes
 | 495 Union Street | `034700930011` | 1997 / 1997 | Unavailable / 142,224 | $24,104,010 / $7,646,170 |
 
 Live Chromium confirmed the parcel and rendered the city evidence at all four addresses. A separate Chromium check confirmed that Hartford’s existing card still renders. For 835 Wolcott Street, the app displays both reported years and flags the disagreement. The city returned zero for the living-area field at 84 Progress Lane and 495 Union Street. Both remain unavailable in municipal evidence. City design type was blank in all four cases. City data here is parcel-level evidence. [Waterbury layer metadata](https://services5.arcgis.com/lQ8fWUjOAVyeAdVo/arcgis/rest/services/Waterbury_Parcels/FeatureServer/0?f=pjson)
+
+## Provider reliability and official FEMA download recheck
+
+On December 6, 2026, the official Map Service Center download requests for `NFHL_09001C` and `NFHL_09003C` returned HTTP 503 in this environment. No official geodatabases were retrieved for the Bridgeport and Wethersfield comparisons. Official effective mapping remains unverified. [FEMA’s direct-download instructions](https://msc.fema.gov/msccontent/FEMA_Hazard_Products_Direct_Download.pdf)
+
+Live Chromium again rendered aerial imagery and the confirmed parcel at 100 West Putnam Avenue in Greenwich and 850 Main Street in Bridgeport. The Greenwich image was 141,176 bytes and contained 102 trailing bytes after its JPEG end marker. Validation accepts that observed format and rejects bodies missing the marker. Separate browser runs injected a 502 at the image display endpoint and checked that the image error, parcel outline, and assessment remained visible for both properties. The 502 was injected by the test. [CT ECO imagery metadata](https://cteco.uconn.edu/download/metadata/CT_ortho_2023_metadata.htm)

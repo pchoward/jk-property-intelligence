@@ -23,10 +23,11 @@ def health():
 async def display_imagery(
     x: float = Query(ge=-74, le=-71.5), y: float = Query(ge=40.9, le=42.1),
 ):
-    async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(3)) as client:
         try:
-            image = await p.fetch_image(client, p.image_url(x, y), read_body=True)
-        except (httpx.HTTPError, ValueError) as exc:
+            async with asyncio.timeout(p.SOURCE_DEADLINE):
+                image = await p.fetch_image(client, p.image_url(x, y))
+        except (TimeoutError, httpx.HTTPError, ValueError) as exc:
             raise HTTPException(status_code=502, detail="CT ECO image unavailable") from exc
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
@@ -94,8 +95,13 @@ async def research(req: Request):
         "LoopNet search (external)": "https://www.google.com/search?q=" + quote_plus("site:loopnet.com " + address),
         "FEMA map": "https://msc.fema.gov/portal/home",
     }
-    async with httpx.AsyncClient(timeout=httpx.Timeout(12, connect=5), follow_redirects=False) as client:
-        geocode = await p.safe(p.CENSUS, p.geocode(client, address))
+    async with httpx.AsyncClient(timeout=httpx.Timeout(3), follow_redirects=False) as client:
+        census = p.safe(p.CENSUS, p.geocode(client, address))
+        candidates = None
+        if street and town:
+            geocode, candidates = await asyncio.gather(census, p.safe(p.CT, p.parcels(client, street, town)))
+        else:
+            geocode = await census
         report.sources["geocode"] = geocode
         point = None
         matches = compatible_matches(geocode.value or [], address, street, town, zip_code)
@@ -124,7 +130,8 @@ async def research(req: Request):
             report.links["Municipal assessor search"] = "https://www.google.com/search?q=" + quote_plus(
                 town + " Connecticut assessor " + street
             )
-            candidates = await p.safe(p.CT, p.parcels(client, street, town))
+            if candidates is None:
+                candidates = await p.safe(p.CT, p.parcels(client, street, town))
             report.sources["parcel"] = candidates
             if any(feature.get("match_scope") == "building" for feature in candidates.value or []):
                 report.warnings.append("The statewide candidate matches the building address only. Verify the requested unit separately.")
