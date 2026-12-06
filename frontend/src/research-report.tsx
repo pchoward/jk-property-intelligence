@@ -1,22 +1,7 @@
 import './research-report.css';
-import {reportedConflicts} from './report-evidence';
+import {ConflictList} from './evidence-summary';
+import {display,floodSourceName,municipalRecords,reportedConflicts,sourceNames,statuses,type Report} from './report-evidence';
 
-export type Evidence={source:string;retrieved_at:string;status:string;value:any;warning?:string};
-export type Report={address:string;saved_id?:string|null;sources:Record<string,Evidence>;links:Record<string,string>;warnings:string[]};
-
-const sourceNames:Record<string,string>={
- geocode:'U.S. Census Geocoder',
- parcel:'Connecticut statewide parcel layer',
- assessor:'Connecticut statewide CAMA',
- hartford_assessor:'Hartford assessor',
- waterbury_assessor:'Waterbury assessor',
- flood:'Flood hazard layer',
- imagery:'CT ECO aerial imagery',
-};
-const statuses:Record<string,string>={
- reported:'Source reported', missing:'Unavailable', failed:'Source failed', ambiguous:'Needs confirmation',
- unverified:'Unverified', negative:'Source reported no matching record',
-};
 const statewideFields=[
  ['State_Use_Description','Property use'],['Actual year built','Actual year built'],
  ['Effective year built','Effective year built'],['Reported living area (sq ft)','Reported living area (sq ft)'],
@@ -24,33 +9,15 @@ const statewideFields=[
  ['Stories','Stories'],['Assessed_Total','Assessed total'],['Valuation_Year','Valuation year'],
 ];
 
-function display(value:unknown,label=""){
- if(value===null||value===undefined||value==='')return 'Unavailable';
- if(typeof value==='number'){
-  if(/year/i.test(label))return String(value);
-  const format:Intl.NumberFormatOptions=/^(Assessed|Appraised)/.test(label)
-   ? {style:'currency',currency:'USD',maximumFractionDigits:2}
-   : {maximumFractionDigits:3};
-  return new Intl.NumberFormat('en-US',format).format(value);
- }
- return String(value);
-}
-
 export function ResearchReport({report,onBack}:{report:Report;onBack:()=>void}){
  const {sources}=report;
  const parcel=sources.parcel?.status==='reported'?sources.parcel.value:null;
  const attrs=parcel?.properties;
  const statewide=sources.assessor?.value;
- const municipal=['hartford_assessor','waterbury_assessor'].flatMap(key=>{
-  const evidence=sources[key];
-  return Array.isArray(evidence?.value)?[{name:sourceNames[key],rows:evidence.value as Record<string,unknown>[]}]:[];
- });
+ const municipal=municipalRecords(sources);
  const conflicts=reportedConflicts(statewide,municipal);
  const flood=Array.isArray(sources.flood?.value)?sources.flood.value as Record<string,unknown>[]:[];
- const floodEndpoint=sources.flood?.source;
- const floodSource=floodEndpoint?.includes('/USA_Flood_Hazard_Areas_view/')
-  ? 'Esri FEMA-derived snapshot'
-  : floodEndpoint?.startsWith('https://hazards.fema.gov/') ? 'FEMA National Flood Hazard Layer' : null;
+ const floodSource=floodSourceName(sources.flood?.source);
 
  return <main className="print-report">
   <nav className="report-controls" aria-label="Report actions">
@@ -75,7 +42,7 @@ export function ResearchReport({report,onBack}:{report:Report;onBack:()=>void}){
    </section>
    <section>
     <h2>Conflicts requiring review</h2>
-    {conflicts.length>0?<ul>{conflicts.map(({field,name,card,local,state},i)=><li key={i}>{field}: {name}{card!=null?` card ${card}`:null} reports {display(local,field)}, statewide CAMA reports {display(state,field)}.</li>)}</ul>
+    {conflicts.length>0?<ConflictList conflicts={conflicts}/>
      :<p>No conflicts flagged in comparable returned fields. Check source coverage below.</p>}
    </section>
    <section>
