@@ -21,19 +21,27 @@ FIELDS = (
 )
 
 
+SOURCE_DEADLINE = 8
+RETRYABLE_STATUS = {500, 502, 503, 504}
+
+
 async def get(client, url, params, *, form=False):
     for attempt in range(2):
         try:
             response = await client.post(url, data=params) if form else await client.get(url, params=params)
             response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            if attempt or exc.response.status_code not in RETRYABLE_STATUS or "Retry-After" in exc.response.headers:
+                raise
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError):
+            if attempt:
+                raise
+        else:
             data = response.json()
             if not isinstance(data, dict) or "error" in data:
                 raise ValueError("Provider returned an error")
             return data
-        except (httpx.HTTPError, ValueError):
-            if attempt:
-                raise
-            await asyncio.sleep(.3)
+        await asyncio.sleep(.3)
 
 
 async def geocode(client, address):
@@ -185,22 +193,20 @@ def image_url(x, y):
     return IMAGE + "/exportImage?" + urlencode(params)
 
 
-async def fetch_image(client, url, *, read_body=False):
+async def fetch_image(client, url):
     async with client.stream("GET", url) as response:
         response.raise_for_status()
-        if response.headers.get("content-type", "").split(";")[0] != "image/jpeg":
+        if response.headers.get("content-type", "").split(";")[0].strip().lower() != "image/jpeg":
             raise ValueError("CT ECO did not return a JPEG")
         image = bytearray()
         async for chunk in response.aiter_bytes():
             image.extend(chunk)
             if len(image) > 4 * 1024 * 1024:
                 raise ValueError("CT ECO image exceeded size limit")
-            if len(image) >= 3:
-                if image[:3] != b"\xff\xd8\xff":
-                    raise ValueError("CT ECO did not return a JPEG")
-                if not read_body:
-                    return None
-        if len(image) < 3:
+            if len(image) >= 3 and image[:3] != b"\xff\xd8\xff":
+                raise ValueError("CT ECO did not return a JPEG")
+        # Some valid CT ECO exports include bytes after the JPEG end marker.
+        if image.rfind(b"\xff\xd9") < 3:
             raise ValueError("CT ECO returned an incomplete JPEG")
         return bytes(image)
 
@@ -215,10 +221,13 @@ async def imagery(client, point, parcel):
     }
 
 
-async def safe(source, operation):
+async def safe(source, operation, *, deadline=None):
     try:
-        value = await operation
+        async with asyncio.timeout(SOURCE_DEADLINE if deadline is None else deadline):
+            value = await operation
         return Evidence(source=source, status="reported" if value else "missing", value=value)
+    except (TimeoutError, httpx.TimeoutException):
+        return Evidence(source=source, status="failed", warning="Provider timed out.")
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
         warning = "Provider request or response failed"
         if isinstance(exc, httpx.HTTPStatusError):

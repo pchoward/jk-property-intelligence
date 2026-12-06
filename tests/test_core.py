@@ -158,7 +158,7 @@ def test_flood_fallback_uses_polygon_and_labels_empty_snapshot():
 
 
 def test_imagery_requires_jpeg_payload():
-    for content, status in [(b"\xff\xd8\xffrest", "reported"), (b'{"error":{}}', "failed")]:
+    for content, status in [(b"\xff\xd8\xffrest\xff\xd9trailer", "reported"), (b'{"error":{}}', "failed")]:
         def handler(request):
             assert request.url.path.endswith("/exportImage")
             assert request.url.params["f"] == "image"
@@ -171,9 +171,8 @@ def test_imagery_requires_jpeg_payload():
 def test_display_imagery_has_a_fixed_upstream_and_does_not_cache(monkeypatch):
     jpeg = b"\xff\xd8\xffexample"
 
-    async def fetch(_client, url, *, read_body):
+    async def fetch(_client, url):
         assert url.startswith(providers.IMAGE + "/exportImage?")
-        assert read_body
         return jpeg
 
     monkeypatch.setattr(providers, "fetch_image", fetch)
