@@ -57,3 +57,16 @@ On December 6, 2026, a live Chromium run exercised the address form and parcel c
 | 300 Atlantic Street, Stamford, CT 06103 | Census returned a candidate that failed the requested ZIP check. Its status was unverified and its coordinates were excluded. |
 
 The automated matching cases also cover explicit unit precedence, conflicting unit data and a stale building-only selection after an exact unit appears. [Stamford’s published base-address card](https://gis.vgsi.com/stamfordct/Parcel.aspx?pid=9363) · [Statewide parcel metadata](https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/ArcGIS/rest/services/Connecticut_CAMA_and_Parcel_Layer/FeatureServer/0?f=pjson)
+
+## Waterbury municipal parcel pilot
+
+On December 6, 2026, the City of Waterbury layer returned one record at each tested situs. The published `UNIQUE_ID` matched the statewide local `Link` in each case, including the leading zero. The state `Parcel_ID` was null for all four. Assessed amounts below are from the municipal response and its valuation date was not independently verified.
+
+| Waterbury address | Municipal ID | Year built, city / state | Living sq ft, city / state | City assessed total / building |
+| --- | --- | --- | --- | --- |
+| 835 Wolcott Street | `022205630004` | 1972 / 1980 | 1,062 / 1,062 | $2,636,690 / $2,177,280 |
+| 650 Wolcott Street | `025905700121` | 2003 / 2003 | 6,336 / 6,336 | $4,260,830 / $3,597,860 |
+| 84 Progress Lane | `047304900037` | 1987 / 1987 | Unavailable / 149,109 | $3,670,660 / $3,116,190 |
+| 495 Union Street | `034700930011` | 1997 / 1997 | Unavailable / 142,224 | $24,104,010 / $7,646,170 |
+
+Live Chromium confirmed the parcel and rendered the city evidence at all four addresses. A separate Chromium check confirmed that Hartford’s existing card still renders. For 835 Wolcott Street, the app displays both reported years and flags the disagreement. The city returned zero for the living-area field at 84 Progress Lane and 495 Union Street. Both remain unavailable in municipal evidence. City design type was blank in all four cases. City data here is parcel-level evidence. [Waterbury layer metadata](https://services5.arcgis.com/lQ8fWUjOAVyeAdVo/arcgis/rest/services/Waterbury_Parcels/FeatureServer/0?f=pjson)

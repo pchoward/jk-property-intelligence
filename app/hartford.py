@@ -1,9 +1,7 @@
 """Public Hartford CAMAGIS building cards for confirmed city parcels."""
-import math
-
 from .matching import street_key
 from .models import Evidence
-from .providers import get, safe, sql_literal
+from .providers import assessor_rows, positive, safe
 
 SOURCE = (
     "https://utility.arcgis.com/usrsvcs/servers/d6c914471d5948f0be196e6ac95e69a5"
@@ -15,24 +13,8 @@ FIELDS = (
 )
 
 
-def positive(value):
-    try:
-        number = float(value)
-    except (ValueError, TypeError, OverflowError):
-        return None
-    if not math.isfinite(number) or number <= 0:
-        return None
-    return int(number) if number.is_integer() else number
-
-
 async def cards(client, parcel_id):
-    data = await get(client, SOURCE + "/query", {
-        "f": "json", "where": "GISParcelNumber = " + sql_literal(parcel_id),
-        "outFields": FIELDS, "returnGeometry": "false",
-    })
-    if data.get("exceededTransferLimit"):
-        raise ValueError("Hartford card results truncated")
-    return [feature["attributes"] for feature in data["features"]]
+    return await assessor_rows(client, SOURCE, "GISParcelNumber", parcel_id, FIELDS)
 
 
 async def evidence(client, attrs, street):

@@ -59,6 +59,26 @@ def sql_literal(value):
     return "'" + value.replace("'", "''") + "'"
 
 
+def positive(value, *, allow_zero=False):
+    try:
+        number = float(value)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    if not math.isfinite(number) or number < 0 or (number == 0 and not allow_zero):
+        return None
+    return int(number) if number.is_integer() else number
+
+
+async def assessor_rows(client, source, id_field, record_id, fields):
+    data = await get(client, source + "/query", {
+        "f": "json", "where": f"{id_field} = {sql_literal(record_id)}",
+        "outFields": fields, "returnGeometry": "false",
+    })
+    if data.get("exceededTransferLimit"):
+        raise ValueError("Municipal assessor results truncated")
+    return [feature["attributes"] for feature in data["features"]]
+
+
 async def parcels(client, street, town):
     tokens = street_key(split_unit(street)[0])
     if len(tokens) < 2 or not tokens[0].isdigit():
