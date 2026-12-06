@@ -13,3 +13,9 @@ Act as the lead developer through Phase 1. A pull request is a review checkpoint
 6. On the user's confirmation, including “merged,” verify the merge on the updated main branch and immediately begin the next cycle.
 
 Use independent judgment for routine decisions. Pause for user input only when a PR requires merging, a decision materially changes architecture or scope, money or credentials or confidential information are required, a legal or licensing or security judgment needs human input, or Phase 1 acceptance is complete. Avoid letting one provider or municipality block progress across the project.
+
+## Underwriter demonstration milestone
+
+Prioritize the complete public-data research workflow for a demonstration to JK underwriters. Check the experience from property lookup through confirmation, source review, saved history, and print. Distinguish what the user confirmed, what a provider reported, where sources disagree, and what remains unavailable. Review the flow in a browser periodically and add regression coverage for repeatable issues.
+
+Maintain the municipal coverage matrix in MUNICIPAL_COVERAGE.md. Investigate common assessor platforms and reuse supported integration paths. Keep the FEMA connectivity blocker documented and retry official validation when a suitable network is available. Advance other workflow work in the meantime.
