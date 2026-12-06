@@ -1,0 +1,2 @@
+# Agent instructions
+Automation first, AI for the last mile. Phase 1 must not use runtime AI, authentication, ALIS or paid services. Never fabricate records. Verify official metadata before mapping fields. Use public commercial addresses only. Preserve failures and ambiguity. Do not scrape restricted sources, bypass protections or persist restricted imagery. Keep deployments local/private. Run tests and document live validation separately from mocks. Do not claim acceptance until five live cases are independently checked.
