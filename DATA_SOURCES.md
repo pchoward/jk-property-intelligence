@@ -28,3 +28,7 @@ Before confirmation, the query intersects the approximate Census point. After co
 ## Navigation and basemap
 
 OpenStreetMap supplies standard interactive tiles with attribution. Google Maps, Google Earth, the site-restricted LoopNet search and municipal assessor search are navigation links. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+
+## Hartford municipal building cards
+
+The City of Hartford publishes its public CAMAGIS Property Details table through ArcGIS layer 6. The app queries a confirmed Hartford parcel by `GISParcelNumber` and checks the returned street number and name before displaying the cards. The published `CardNumber` keeps card values separate. `YearBuilt`, `GrossBuiltArea`, `TotFinishdArea`, `StoryHeight`, `BldgFrameType` and `PrimExtWall` provide city-reported measures. The live city data can report finished area larger than gross built area and a story value whose building scope is unclear. Verify the definitions and card scope with the city before relying on those figures. Frame type and primary exterior wall are separate fields. The app keeps statewide values, flags differing reported actual years, and compares only year built. [City dataset catalog](https://catalog.data.gov/dataset/camagis-property-details) · [ArcGIS layer metadata](https://utility.arcgis.com/usrsvcs/servers/d6c914471d5948f0be196e6ac95e69a5/rest/services/HartfordOpenDataTables/FeatureServer/6?f=pjson)
