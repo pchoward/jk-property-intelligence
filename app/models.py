@@ -11,8 +11,8 @@ class Evidence(BaseModel):
 
 class Request(BaseModel):
     address: str = Field(min_length=8, max_length=300)
-    match: int | None = Field(default=None, ge=0)
-    parcel: int | None = Field(default=None, ge=0)
+    match: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    parcel: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 class Report(BaseModel):
     address: str
