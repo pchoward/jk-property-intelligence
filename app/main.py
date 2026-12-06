@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from pathlib import Path
 from urllib.parse import quote_plus
 
@@ -6,12 +7,13 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import hartford, waterbury
+from . import hartford, history, waterbury
 from . import providers as p
 from .matching import address_parts, split_unit, street_key
 from .models import Evidence, Report, Request
 
-app = FastAPI(title="JK Property Intelligence")
+app = FastAPI(title="JK Property Intelligence", lifespan=history.lifespan)
+app.include_router(history.router)
 
 
 @app.get("/api/health")
@@ -166,6 +168,17 @@ async def research(req: Request):
                     operations["waterbury_assessor"] = waterbury.evidence(client, attrs, situs)
             results = await asyncio.gather(*operations.values())
             report.sources.update(zip(operations, results))
+    if req.save:
+        db = history.path()
+        if db is None:
+            report.warnings.append("Research history is disabled.")
+        elif parcel is None:
+            report.warnings.append("Research was not saved. Confirm a current parcel first.")
+        else:
+            try:
+                report.saved_id = await asyncio.to_thread(history.save, db, report)
+            except (OSError, sqlite3.Error, ValueError):
+                report.warnings.append("Research history could not save this result.")
     return report
 
 
