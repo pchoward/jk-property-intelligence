@@ -9,6 +9,8 @@
 - The printable view carries identity, conflicts, missing information, flood scope and dated sources into a browser-generated PDF.
 - The Hartford pilot retrieves separate municipal and statewide evidence by confirmed parcel ID and situs. Three live cards and the browser display were verified. Waterbury adds a second municipal source, with four verified parcel joins and a live year-built discrepancy at 835 Wolcott Street. See [LIVE_VALIDATION.md](LIVE_VALIDATION.md) for limits and discrepancies.
 
+- Locked frontend dependencies and a CI Chromium workflow cover confirmation, partial evidence, saved history, and PDF generation.
+
 ## Demonstration milestone
 
 Demonstrate a confirmed commercial property with a source conflict, an incomplete case, and reopening a saved result. Show the print layout and ask underwriters whether the evidence and unresolved checks are clear enough for a first-pass review. Keep the demo on previously verified public examples. Use the [municipal coverage matrix](MUNICIPAL_COVERAGE.md) to prioritize supported platforms.
@@ -17,7 +19,7 @@ Demonstrate a confirmed commercial property with a source conflict, an incomplet
 
 | Priority | Work | Acceptance evidence |
 | --- | --- | --- |
-| 1 | Prepare the underwriter demonstration and quality gates | Exercise typical, conflicting, saved and incomplete cases in the browser. Capture feedback and address high-impact friction. Add reproducible browser checks and dependency locks. |
+| 1 | Prepare the underwriter demonstration and quality gates | Exercise typical, conflicting, saved and incomplete cases in the browser. Capture feedback and address high-impact friction. Use the [demo guide](DEMO.md) and CI’s Chromium workflow as the repeatable baseline. Track which fields underwriters actually need to verify. |
 | 2 | Extend reusable municipal coverage | Prioritize documented assessor platforms that improve the workflow. Keep IDs and field mappings verified and source conflicts visible. |
 | Blocked | Validate official FEMA mapping | Compare effective FEMA results for Bridgeport and Wethersfield when an alternative network can reach the official services. |
 

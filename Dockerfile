@@ -1,7 +1,7 @@
 FROM node:22-slim AS frontend
 WORKDIR /src
 COPY frontend/ .
-RUN npm install && npm run build
+RUN npm ci && npm run build
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
