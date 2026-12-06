@@ -80,3 +80,7 @@ Live Chromium again rendered aerial imagery and the confirmed parcel at 100 West
 ## Local history recheck
 
 On December 6, 2026, a headless Chromium check researched and confirmed 850 Main Street, Bridgeport against live providers. With history enabled on a temporary local SQLite database, the confirmed result appeared in history only after explicit save. After an application restart, the saved entry still displayed its assessment and source evidence, with imagery excluded. Deleting the entry removed it from the list after reload. Automated tests separately exercised expiry, failed storage, and unsaved or stale parcel confirmations.
+
+## Underwriter print workflow
+
+On December 6, 2026, a headless Chromium run generated US Letter PDFs from the running app. At a 390 px viewport, the Waterbury preview fit without horizontal overflow. The confirmed 835 Wolcott Street PDF contained both reported construction years, evidence timestamps, and the labeled Esri fallback. The 1 Constitution Plaza PDF retained the pending parcel status and unavailable building evidence. The saved 850 Main Street case was reopened after an application restart and printed with its $40,142,600 assessed total before deletion. Print controls were hidden in print media. The PDFs are evidence summaries and omit the live map and image.

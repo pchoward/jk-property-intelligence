@@ -1,0 +1,28 @@
+.print-report { max-width: 860px; }
+.report-controls { margin-bottom: 16px; }
+.print-report article { background: white; padding: clamp(18px, 5vw, 42px); border: 1px solid #d9e1ea; }
+.report-brand { font-size: .8rem; font-weight: 750; letter-spacing: .11em; color: #235781; }
+.report-address { font-size: 1.2rem; font-weight: 650; margin: .4rem 0 1rem; }
+.report-note { color: #4b5967; }
+.print-report section { border: 0; border-top: 1px solid #d9e1ea; border-radius: 0; padding: 12px 0 0; }
+.print-report h2 { margin: .1em 0 .55em; }
+.print-report h3 { font-size: .95rem; }
+.report-status { font-weight: 700; }
+.report-field { display: contents; }
+.print-report table { border-collapse: collapse; width: 100%; text-align: left; }
+.print-report th, .print-report td { padding: .32em .45em; border-bottom: 1px solid #d9e1ea; }
+.report-source { margin: .5rem 0 .9rem; overflow-wrap: anywhere; }
+.report-source a { color: #235781; font-size: .85em; }
+
+@media print {
+ @page { margin: 14mm; size: letter; }
+ body { background: white; color: #17283a; font-size: 10pt; }
+ .report-controls { display: none; }
+ .print-report { max-width: none; padding: 0; margin: 0; }
+ .print-report article { border: 0; padding: 0; }
+ .print-report h1 { font-size: 19pt; }
+ .print-report h2 { font-size: 12pt; }
+ .print-report h1, .print-report h2, .print-report h3 { break-after: avoid; }
+ .print-report li, .print-report tr, .report-source { break-inside: avoid; }
+ .print-report thead { display: table-header-group; }
+}

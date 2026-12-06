@@ -30,3 +30,7 @@ JK_HISTORY_DB="$PWD/research.sqlite3" uvicorn app.main:app --host 127.0.0.1
 Confirm a parcel and choose **Refresh and save research** to recheck the sources and save the current public record. Open or delete saved research from **Local research history**. The database belongs to the app instance. Keep shared or published deployments separate from this local history. Do not enter confidential information.
 
 Saved snapshots retain public parcel and assessor fields, flood evidence, source dates and statuses. They exclude submitted address text, original research links, parcel geometry, image bytes and image delivery URLs. The saved label uses the published parcel situs. Entries expire after 30 days and are purged on access and during hourly maintenance while the app runs. Deletion applies to the local SQLite record and does not remove external backups or copies. With Docker, opt in only if a private writable volume is attached for the database.
+
+## Printable property research
+
+From a live or reopened result, select **View printable report**, then **Print or save PDF**. An incomplete result can also be printed. Review its confirmation status, reported fields, conflicts, flood scope and source dates before sharing the report. Printable reports summarize the available evidence and leave interactive maps and aerial images in the research view.
